@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartTracker 3D - Intelligent Financial Ecosystem</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            500: '#06b6d4',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        darkbg: '#0b0f19',
+                        darkcard: 'rgba(17, 24, 39, 0.75)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome / Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Chart.js for 2D Sync Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tesseract.js for OCR Receipt Scanning -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-950 text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] antialiased min-h-screen overflow-x-hidden">
+
+    <!-- Privacy PIN Lock Overlay (Hidden by default unless enabled) -->
+    <div id="pinOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center hidden">
+        <div class="bg-slate-900/90 border border-slate-800 p-8 rounded-3xl shadow-2xl max-w-md w-full text-center relative overflow-hidden">
+            <div class="w-16 h-16 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl flex items-center justify-center mx-auto mb-4 text-cyan-400">
+                <i data-lucide="lock" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-white mb-2">SmartTracker Privacy Lock</h2>
+            <p class="text-slate-400 text-sm mb-6">Enter your 4-digit security PIN to access your financial data.</p>
+            <div class="flex justify-center gap-3 mb-6">
+                <input type="password" maxlength="1" class="pin-digit w-12 h-14 bg-slate-800 border border-slate-700 rounded-xl text-center text-2xl font-bold text-cyan-400 focus:border-cyan-500 focus:outline-none" autofocus>
+                <input type="password" maxlength="1" class="pin-digit w-12 h-14 bg-slate-800 border border-slate-700 rounded-xl text-center text-2xl font-bold text-cyan-400 focus:border-cyan-500 focus:outline-none">
+                <input type="password" maxlength="1" class="pin-digit w-12 h-14 bg-slate-800 border border-slate-700 rounded-xl text-center text-2xl font-bold text-cyan-400 focus:border-cyan-500 focus:outline-none">
+                <input type="password" maxlength="1" class="pin-digit w-12 h-14 bg-slate-800 border border-slate-700 rounded-xl text-center text-2xl font-bold text-cyan-400 focus:border-cyan-500 focus:outline-none">
+            </div>
+            <p id="pinError" class="text-rose-500 text-xs hidden mb-4">Incorrect PIN. Please try again.</p>
+            <button id="unlockBtn" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+                Unlock Workspace
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-slate-900/80 border-r border-slate-800/80 backdrop-blur-xl flex flex-col justify-between z-20 transition-all duration-300">
+            <div>
+                <!-- Brand Header -->
+                <div class="p-6 flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-cyan-500/25">
+                        <i data-lucide="box" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg tracking-wide bg-gradient-to-r from-white via-slate-200 to-cyan-400 bg-clip-text text-transparent">SmartTracker</h1>
+                        <span class="text-[10px] font-semibold tracking-wider text-cyan-400 uppercase bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full">3D Spatial</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="px-3 space-y-1">
+                    <button data-tab="visualizer" class="nav-btn active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-cyan-400 bg-cyan-500/10 border border-cyan-500/20">
+                        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                        <span>3D Canvas</span>
+                    </button>
+                    <button data-tab="transactions" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                        <span>Transactions</span>
+                    </button>
+                    <button data-tab="ocr" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="scan" class="w-5 h-5"></i>
+                        <span>Receipt OCR</span>
+                    </button>
+                    <button data-tab="sms" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="message-square-code" class="w-5 h-5"></i>
+                        <span>SMS Parser</span>
+                    </button>
+                    <button data-tab="budgets" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                        <span>Budgets & Goals</span>
+                    </button>
+                    <button data-tab="subscriptions" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                        <span>Subscriptions</span>
+                    </button>
+                    <button data-tab="analytics" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-all">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>AI Analytics</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Bottom Actions & Security Status -->
+            <div class="p-4 border-t border-slate-800/60 space-y-3">
+                <div class="p-3 bg-slate-900/90 rounded-2xl border border-slate-800 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                        <span class="text-xs text-slate-400 font-medium">Local & Encrypted</span>
+                    </div>
+                    <button id="toggleLockBtn" class="text-slate-400 hover:text-cyan-400 transition-colors" title="PIN Lock Settings">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+                    <span>Currency:</span>
+                    <select id="currencySelect" class="bg-slate-800 text-slate-200 border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-cyan-500">
+                        <option value="USD">$ USD</option>
+                        <option value="EUR">€ EUR</option>
+                        <option value="GBP">£ GBP</option>
+                        <option value="INR">₹ INR</option>
+                        <option value="JPY">¥ JPY</option>
+                        <option value="CAD">$ CAD</option>
+                    </select>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+            
+            <!-- Top Header Bar -->
+            <header class="h-16 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-xl px-6 flex items-center justify-between z-10">
+                <div class="flex items-center gap-4">
+                    <h2 id="pageTitle" class="text-xl font-bold text-white tracking-tight">3D Spatial Visualizer</h2>
+                    <!-- Quick Health Score Badge -->
+                    <div id="headerHealthBadge" class="hidden sm:flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 text-xs font-semibold">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Health Score: <strong id="headerHealthScoreValue">92</strong>/100</span>
+                    </div>
+                </div>
+
+                <!-- Top Quick Control Buttons -->
+                <div class="flex items-center gap-3">
+                    <!-- Voice Command Input Button -->
+                    <button id="voiceBtn" class="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-200 text-xs font-semibold transition-all">
+                        <i data-lucide="mic" class="w-4 h-4 text-cyan-400"></i>
+                        <span class="hidden md:inline">Voice Log</span>
+                    </button>
+
+                    <!-- Quick Add Expense Button -->
+                    <button id="openAddModalBtn" class="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Add Expense</span>
+                    </button>
+
+                    <!-- Export / Import Dropdown -->
+                    <div class="relative">
+                        <button id="dataMenuBtn" class="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                        </button>
+                        <div id="dataDropdown" class="hidden absolute right-0 mt-2 w-48 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-2 z-50">
+                            <button id="exportCsvBtn" class="w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 rounded-xl flex items-center gap-2">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i> Export to CSV
+                            </button>
+                            <button id="exportJsonBtn" class="w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 rounded-xl flex items-center gap-2">
+                                <i data-lucide="file-json" class="w-4 h-4 text-blue-400"></i> Export JSON Backup
+                            </button>
+                            <label class="w-full text-left px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 rounded-xl flex items-center gap-2 cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4 text-cyan-400"></i> Import JSON
+                                <input type="file" id="importJsonInput" accept=".json" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Views Container -->
+            <div class="flex-1 relative overflow-y-auto">
+                
+                <!-- VIEW 1: 3D Visualizer -->
+                <section id="view-visualizer" class="tab-view active h-full flex flex-col p-6 space-y-4">
+                    <!-- Metric Cards Strip -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-md">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                                <span>Total Expenses</span>
+                                <i data-lucide="arrow-up-right" class="w-4 h-4 text-rose-400"></i>
+                            </div>
+                            <div class="text-2xl font-extrabold text-white" id="statTotalSpent">$0.00</div>
+                            <div class="text-[11px] text-slate-500 mt-1">Current Period</div>
+                        </div>
+
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-md">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                                <span>Monthly Budget</span>
+                                <i data-lucide="target" class="w-4 h-4 text-cyan-400"></i>
+                            </div>
+                            <div class="text-2xl font-extrabold text-white" id="statTotalBudget">$0.00</div>
+                            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                                <div id="statBudgetBar" class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-full rounded-full w-0 transition-all duration-500"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-md">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                                <span>Top Category</span>
+                                <i data-lucide="layers" class="w-4 h-4 text-purple-400"></i>
+                            </div>
+                            <div class="text-2xl font-extrabold text-white truncate" id="statTopCategory">Food</div>
+                            <div class="text-[11px] text-slate-500 mt-1" id="statTopCategoryAmount">$0.00</div>
+                        </div>
+
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 backdrop-blur-md">
+                            <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+                                <span>Active Subscriptions</span>
+                                <i data-lucide="refresh-cw" class="w-4 h-4 text-amber-400"></i>
+                            </div>
+                            <div class="text-2xl font-extrabold text-white" id="statActiveSubs">0 Active</div>
+                            <div class="text-[11px] text-amber-400/80 mt-1" id="statSubUpcoming">0 due this week</div>
+                        </div>
+                    </div>
+
+                    <!-- 3D Canvas View Container -->
+                    <div class="flex-1 bg-slate-900/40 border border-slate-800/80 rounded-3xl relative overflow-hidden flex flex-col min-h-[450px]">
+                        
+                        <!-- 3D Canvas Top Toolbar Controls -->
+                        <div class="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+                            <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 backdrop-blur-md p-1.5 rounded-2xl pointer-events-auto shadow-xl">
+                                <button id="modeBarChart" class="3d-mode-btn active px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+                                    <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 inline mr-1"></i> 3D Bar Graph
+                                </button>
+                                <button id="modeFloatingOrbs" class="3d-mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-all">
+                                    <i data-lucide="globe-2" class="w-3.5 h-3.5 inline mr-1"></i> Category Orbs
+                                </button>
+                                <button id="modeBudgetGlobe" class="3d-mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition-all">
+                                    <i data-lucide="orbit" class="w-3.5 h-3.5 inline mr-1"></i> Budget Globe
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 backdrop-blur-md p-1.5 rounded-2xl pointer-events-auto shadow-xl">
+                                <span class="text-[11px] text-slate-400 px-2 font-medium">3D Theme:</span>
+                                <select id="theme3dSelect" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-2 py-1 focus:outline-none">
+                                    <option value="cyberpunk">Cyberpunk Neon</option>
+                                    <option value="emerald">Financial Emerald</option>
+                                    <option value="sunset">Sunset Orange</option>
+                                    <option value="minimal">Minimal Dark</option>
+                                </select>
+                                <button id="resetCamBtn" class="p-1.5 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-white transition-colors" title="Reset Camera View">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                </button>
+                                <button id="toggleAutoRotate" class="p-1.5 hover:bg-slate-800 rounded-xl text-slate-400 hover:text-cyan-400 transition-colors" title="Toggle Auto Rotation">
+                                    <i data-lucide="play-circle" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- WebGL 3D Canvas Canvas Element -->
+                        <div id="threeCanvasContainer" class="w-full h-full flex-1 relative">
+                            <!-- Floating HTML Tooltip overlay for 3D hover -->
+                            <div id="threeTooltip" class="absolute hidden z-30 pointer-events-none bg-slate-900/95 border border-cyan-500/50 p-3 rounded-2xl shadow-2xl text-xs backdrop-blur-md transform -translate-x-1/2 -translate-y-full transition-all duration-150">
+                                <div id="tooltipTitle" class="font-bold text-white text-sm mb-1">Food & Dining</div>
+                                <div class="text-cyan-400 font-extrabold text-base" id="tooltipAmount">$450.00</div>
+                                <div class="text-[10px] text-slate-400" id="tooltipDetail">4 Transactions (28%)</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: Transactions Table & Log -->
+                <section id="view-transactions" class="tab-view hidden p-6 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <input type="text" id="txSearchInput" placeholder="Search merchant, notes..." class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500 w-64">
+                            <select id="txFilterCategory" class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+                                <option value="ALL">All Categories</option>
+                                <option value="Food">Food & Dining</option>
+                                <option value="Utilities">Utilities & Bills</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Travel">Travel & Fuel</option>
+                                <option value="Shopping">Shopping</option>
+                                <option value="Health">Health & Fitness</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Transactions Table -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl overflow-hidden backdrop-blur-md">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-slate-300">
+                                <thead class="bg-slate-800/50 text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                                    <tr>
+                                        <th class="px-6 py-4 font-semibold">Date</th>
+                                        <th class="px-6 py-4 font-semibold">Merchant / Description</th>
+                                        <th class="px-6 py-4 font-semibold">Category</th>
+                                        <th class="px-6 py-4 font-semibold">Method</th>
+                                        <th class="px-6 py-4 font-semibold text-right">Amount</th>
+                                        <th class="px-6 py-4 font-semibold text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactionsTableBody" class="divide-y divide-slate-800/60">
+                                    <!-- Dynamic Transaction Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: Receipt OCR Scanner -->
+                <section id="view-ocr" class="tab-view hidden p-6 space-y-6 max-w-4xl mx-auto">
+                    <div class="text-center space-y-2">
+                        <h3 class="text-2xl font-bold text-white">Receipt & Invoice OCR Scanner</h3>
+                        <p class="text-slate-400 text-sm">Upload a photo of your receipt. Computer vision extracts date, merchant, and total automatically.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Upload Box -->
+                        <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-cyan-500/80 bg-slate-900/40 rounded-3xl p-8 text-center flex flex-col items-center justify-center space-y-4 cursor-pointer transition-all">
+                            <div class="w-16 h-16 bg-cyan-500/10 border border-cyan-500/30 rounded-2xl flex items-center justify-center text-cyan-400">
+                                <i data-lucide="image-plus" class="w-8 h-8"></i>
+                            </div>
+                            <div>
+                                <p class="text-white font-semibold text-sm">Click to upload or drag & drop</p>
+                                <p class="text-slate-500 text-xs mt-1">Supports PNG, JPG, WEBP receipt images</p>
+                            </div>
+                            <input type="file" id="ocrFileInput" accept="image/*" class="hidden">
+                            <!-- Image Preview -->
+                            <img id="ocrPreviewImage" class="max-h-56 rounded-2xl hidden border border-slate-800 object-cover">
+                        </div>
+
+                        <!-- Extraction Result Form -->
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 flex flex-col justify-between space-y-4 backdrop-blur-md">
+                            <div>
+                                <h4 class="font-bold text-white text-base mb-4 flex items-center justify-between">
+                                    <span>Extracted Details</span>
+                                    <span id="ocrStatusBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 font-medium">Ready</span>
+                                </h4>
+
+                                <!-- Scanning Progress bar -->
+                                <div id="ocrProgressContainer" class="hidden space-y-2 mb-4">
+                                    <div class="flex justify-between text-xs text-cyan-400">
+                                        <span>Reading receipt text...</span>
+                                        <span id="ocrPercentText">0%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                                        <div id="ocrProgressBar" class="bg-cyan-500 h-full rounded-full w-0 transition-all"></div>
+                                    </div>
+                                </div>
+
+                                <form id="ocrExtractedForm" class="space-y-3">
+                                    <div>
+                                        <label class="text-xs font-semibold text-slate-400">Merchant / Vendor</label>
+                                        <input type="text" id="ocrVendor" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" placeholder="Extracted Merchant">
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="text-xs font-semibold text-slate-400">Total Amount</label>
+                                            <input type="number" step="0.01" id="ocrAmount" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" placeholder="0.00">
+                                        </div>
+                                        <div>
+                                            <label class="text-xs font-semibold text-slate-400">Date</label>
+                                            <input type="date" id="ocrDate" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs font-semibold text-slate-400">Detected Category</label>
+                                        <select id="ocrCategory" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                                            <option value="Food">Food & Dining</option>
+                                            <option value="Utilities">Utilities & Bills</option>
+                                            <option value="Entertainment">Entertainment</option>
+                                            <option value="Travel">Travel & Fuel</option>
+                                            <option value="Shopping">Shopping</option>
+                                            <option value="Health">Health & Fitness</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <button id="saveOcrTxBtn" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50" disabled>
+                                Confirm & Log Transaction
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW 4: SMS & Bank Alert Parser -->
+                <section id="view-sms" class="tab-view hidden p-6 space-y-6 max-w-4xl mx-auto">
+                    <div class="text-center space-y-2">
+                        <h3 class="text-2xl font-bold text-white">SMS & Bank Transaction Parser</h3>
+                        <p class="text-slate-400 text-sm">Paste bank SMS alerts (UPI, Credit/Debit cards, Chase, HDFC, PayPal) to automatically record transactions.</p>
+                    </div>
+
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 space-y-4 backdrop-blur-md">
+                        <div>
+                            <label class="text-xs font-semibold text-slate-400 mb-2 block">Paste Bank SMS Text</label>
+                            <textarea id="smsTextInput" rows="4" class="w-full bg-slate-800 border border-slate-700 rounded-2xl p-4 text-sm text-white focus:outline-none focus:border-cyan-500" placeholder="e.g. Spent Rs 450.00 at Starbucks via HDFC Card xx4821 on 24-Aug-2026. Avail Bal: Rs 14,200.00"></textarea>
+                        </div>
+
+                        <!-- Sample SMS preset buttons -->
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <span class="text-slate-500 font-medium">Try Preset Examples:</span>
+                            <button class="sms-preset bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-slate-300 transition-colors" data-preset="1">UPI / Starbucks</button>
+                            <button class="sms-preset bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-slate-300 transition-colors" data-preset="2">Credit Card / Uber</button>
+                            <button class="sms-preset bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-slate-300 transition-colors" data-preset="3">Bank Debit / Target</button>
+                        </div>
+
+                        <button id="parseSmsBtn" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+                            Parse SMS Notification
+                        </button>
+                    </div>
+
+                    <!-- SMS Extracted Output Card -->
+                    <div id="smsParsedCard" class="hidden bg-slate-900/80 border border-cyan-500/40 rounded-3xl p-6 space-y-4 backdrop-blur-md animate-fade-in">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h4 class="font-bold text-white flex items-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i>
+                                <span>Parsed SMS Result</span>
+                            </h4>
+                            <span id="smsPaymentBadge" class="text-xs px-3 py-1 bg-cyan-500/20 text-cyan-400 rounded-full font-semibold border border-cyan-500/30">Credit Card</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div>
+                                <span class="text-xs text-slate-400 block">Merchant</span>
+                                <strong id="smsResVendor" class="text-white">Starbucks</strong>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 block">Amount</span>
+                                <strong id="smsResAmount" class="text-emerald-400">$14.50</strong>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 block">Category</span>
+                                <strong id="smsResCategory" class="text-white">Food & Dining</strong>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 block">Date</span>
+                                <strong id="smsResDate" class="text-white">2026-08-24</strong>
+                            </div>
+                        </div>
+
+                        <button id="saveSmsTxBtn" class="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl transition-all">
+                            Save to Expenses
+                        </button>
+                    </div>
+                </section>
+
+                <!-- VIEW 5: Budgets & Goals -->
+                <section id="view-budgets" class="tab-view hidden p-6 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Monthly Category Budgets</h3>
+                            <p class="text-slate-400 text-xs">Set expenditure limits per category and track progress.</p>
+                        </div>
+                        <button id="editBudgetsBtn" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold rounded-xl text-slate-200 transition-all">
+                            Adjust Budgets
+                        </button>
+                    </div>
+
+                    <!-- Category Budget Grid -->
+                    <div id="budgetCategoryGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Dynamic Budget Cards -->
+                    </div>
+                </section>
+
+                <!-- VIEW 6: Subscriptions & Bills -->
+                <section id="view-subscriptions" class="tab-view hidden p-6 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Recurring Subscriptions & Bills</h3>
+                            <p class="text-slate-400 text-xs">Never miss a renewal date or surprise subscription charge.</p>
+                        </div>
+                        <button id="addSubscriptionBtn" class="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-amber-500/20">
+                            + New Subscription
+                        </button>
+                    </div>
+
+                    <div id="subscriptionsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Dynamic Subscriptions Cards -->
+                    </div>
+                </section>
+
+                <!-- VIEW 7: AI Analytics & Health Score -->
+                <section id="view-analytics" class="tab-view hidden p-6 space-y-6">
+                    <!-- Health Score Banner -->
+                    <div class="bg-gradient-to-r from-cyan-950/80 via-slate-900 to-slate-950 border border-cyan-500/30 rounded-3xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div class="flex items-center gap-6">
+                            <div class="relative w-24 h-24 flex items-center justify-center">
+                                <svg class="w-full h-full transform -rotate-90">
+                                    <circle cx="48" cy="48" r="40" stroke="currentColor" stroke-width="8" class="text-slate-800" fill="transparent" />
+                                    <circle id="scoreProgressCircle" cx="48" cy="48" r="40" stroke="currentColor" stroke-width="8" class="text-cyan-400 transition-all duration-1000" fill="transparent" stroke-dasharray="251.2" stroke-dashoffset="25" />
+                                </svg>
+                                <span id="healthScoreBig" class="absolute text-2xl font-black text-white">92</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold tracking-wider text-cyan-400 uppercase">Financial Health Score</span>
+                                <h3 id="healthStatusTitle" class="text-2xl font-bold text-white mt-1">Excellent Management</h3>
+                                <p id="healthStatusDesc" class="text-slate-400 text-xs mt-1 max-w-md">Your spending is well within budget limits with healthy discretionary allocation.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Insights List -->
+                    <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 space-y-4 backdrop-blur-md">
+                        <h4 class="font-bold text-white text-base flex items-center gap-2">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-cyan-400"></i>
+                            <span>Smart Financial Insights</span>
+                        </h4>
+                        <div id="aiInsightsContainer" class="space-y-3">
+                            <!-- Dynamic Insights -->
+                        </div>
+                    </div>
+
+                    <!-- 2D Chart Sync Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 backdrop-blur-md">
+                            <h4 class="font-bold text-white text-sm mb-4">Category Distribution</h4>
+                            <div class="h-64">
+                                <canvas id="chartCategoryDoughnut"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 backdrop-blur-md">
+                            <h4 class="font-bold text-white text-sm mb-4">Spending Trends</h4>
+                            <div class="h-64">
+                                <canvas id="chartTrendLine"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: Add Expense -->
+    <div id="addExpenseModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-bold text-white text-lg">Add New Transaction</h3>
+                <button class="close-modal text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="addExpenseForm" class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-slate-400">Merchant / Description</label>
+                    <input type="text" id="txMerchant" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" placeholder="e.g. Whole Foods Market">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-400">Amount</label>
+                        <input type="number" step="0.01" id="txAmount" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500" placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-400">Category</label>
+                        <select id="txCategory" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            <option value="Food">Food & Dining</option>
+                            <option value="Utilities">Utilities & Bills</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Travel">Travel & Fuel</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Health">Health & Fitness</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-400">Payment Method</label>
+                        <select id="txMethod" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            <option value="Credit Card">Credit Card</option>
+                            <option value="Debit Card">Debit Card</option>
+                            <option value="UPI">UPI / Digital</option>
+                            <option value="Cash">Cash</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-400">Date</label>
+                        <input type="date" id="txDate" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-cyan-500/20">
+                    Save Transaction
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="storage.js"></script>
+    <script src="threeScene.js"></script>
+    <script src="ocrScanner.js"></script>
+    <script src="smsParser.js"></script>
+    <script src="voiceInput.js"></script>
+    <script src="analytics.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
